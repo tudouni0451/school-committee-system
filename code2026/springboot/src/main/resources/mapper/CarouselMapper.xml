@@ -1,0 +1,55 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CarouselMapper">
+
+    <!-- 关联查询轮播图+任务名称 -->
+    <select id="selectAll" resultType="com.example.entity.Carousel">
+        select c.*, t.name as taskName  <!-- 查轮播图所有字段+任务表的name作为taskName -->
+        from carousel c
+        left join task t on c.task_id = t.id <!-- 左关联任务表：carousel.task_id=task.id -->
+        <where>
+            <!-- 模糊查询任务名称：前端传的taskName匹配任务表的name -->
+            <if test="taskName != null and taskName != ''">
+                and t.name like concat('%', #{taskName}, '%')
+            </if>
+        </where>
+        order by c.id desc
+    </select>
+
+    <!-- 扩展：按家委ID查询（关联任务表的committee_id） -->
+    <select id="selectAllByCommitteeId" resultType="com.example.entity.Carousel">
+        select c.*, t.name as taskName
+        from carousel c
+        left join task t on c.task_id = t.id
+        <where>
+            <if test="committeeId != null">
+                t.committee_id = #{committeeId} <!-- 过滤任务表的家委ID -->
+            </if>
+        </where>
+        order by c.id desc
+    </select>
+
+    <!-- 其他方法保持不变 -->
+    <select id="selectById" resultType="com.example.entity.Carousel">
+        select * from carousel where id = #{id}
+    </select>
+
+    <!-- 新增：只插入task_id和img（id自增） -->
+    <insert id="insert" parameterType="com.example.entity.Carousel" useGeneratedKeys="true" keyProperty="id">
+        insert into carousel (task_id, img)
+        values (#{taskId}, #{img})
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.Carousel">
+        update carousel
+        set task_id = #{taskId}, img = #{img}
+        where id = #{id}
+    </update>
+
+    <delete id="deleteById">
+        delete from carousel where id = #{id}
+    </delete>
+
+</mapper>

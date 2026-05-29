@@ -1,0 +1,131 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- 声明：这是MyBatis的Mapper文件，遵循3.0规则 -->
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<!-- 命名空间：绑定Java的CommitteeMapper接口，一一对应，不能写错 -->
+<mapper namespace="com.example.mapper.CommitteeMapper">
+
+    <!--
+    通用ResultMap（仅映射Committee实体类已有的属性）
+    解决 数据库列名 ≠ Java 实体属性名 问题
+    -->
+    <resultMap id="CommitteeResultMap" type="com.example.entity.Committee">
+        <!-- id：主键绑定（数据库id列 → Java对象id属性） -->
+        <id column="id" property="id"/>
+        <result column="name" property="name"/>
+        <result column="contact" property="contact"/>
+        <result column="phone" property="phone"/>
+        <!-- 重点：数据库列是classroom_id，Java属性是classroomId，必须手动绑定 -->
+        <result column="classroom_id" property="classroomId"/>
+        <result column="description" property="description"/>
+        <result column="create_time" property="createTime"/>
+        <!-- 拼接的班级名称，也绑定到实体类 -->
+        <result column="classroomName" property="classroomName"/>
+    </resultMap>
+
+    <!-- 查询所有家委，支持按班级ID/名称过滤 -->
+    <!-- 左连接班级表获取班级名称，支持家委名称模糊查询和班级ID精确查询 -->
+    <select id="selectAll" resultMap="CommitteeResultMap">
+        <!-- id：对应Java接口的方法名；resultMap：用上面的映射 -->
+        select c.id, c.name, c.contact, c.phone, c.classroom_id, c.description, c.create_time,
+        <!-- concat：拼接班级年级+教室，比如三年级（1班） -->
+        concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c  <!-- c是家委表别名 -->
+        <!-- 左关联班级表：家委绑定班级，查班级名称 -->
+        left join classroom cl on c.classroom_id = cl.id
+        <!-- 动态SQL：有参数才拼接条件，避免SQL报错 -->
+        <where>
+            <!-- 按家委名称模糊查询 -->
+            <if test="name != null and name != ''">
+                and c.name like concat('%', #{name}, '%')
+            </if>
+            <!-- 按班级ID精确查询 -->
+            <if test="classroomId != null">
+                and c.classroom_id = #{classroomId}
+            </if>
+        </where>
+        order by c.id desc
+    </select>
+
+    <!-- 根据教师ID查询家委（带名称过滤） -->
+    <!-- 通过子查询找到教师负责的所有班级，再查这些班级的家委 -->
+    <select id="selectByTeacherId" resultMap="CommitteeResultMap">
+        select c.id, c.name, c.contact, c.phone, c.classroom_id, c.description, c.create_time,
+        concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c
+        left join classroom cl on c.classroom_id = cl.id
+        where c.classroom_id in (
+        select classroom_id from teacher_classroom where teacher_id = #{teacherId}
+        )
+        <if test="name != null and name != ''">
+            and c.name like concat('%', #{name}, '%')
+        </if>
+        order by c.id desc
+    </select>
+
+    <!-- 根据ID查询（关联班级名称） -->
+    <select id="selectById" resultMap="CommitteeResultMap">
+        select c.id, c.name, c.contact, c.phone, c.classroom_id, c.description, c.create_time,
+               concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c
+                 left join classroom cl on c.classroom_id = cl.id
+        where c.id = #{id}
+    </select>
+
+    <!-- 单个版本 根据班级ID查询（用于新增校验，只返回1条） -->
+    <select id="selectSingleByClassroomId" resultMap="CommitteeResultMap">
+        select c.id, c.name, c.contact, c.phone, c.classroom_id, c.description, c.create_time,
+               concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c
+                 left join classroom cl on c.classroom_id = cl.id
+        where c.classroom_id = #{classroomId} limit 1
+    </select>
+
+    <!-- List版本 根据班级ID查询所有家委（家长端用） -->
+    <select id="selectListByClassroomId" resultMap="CommitteeResultMap">
+        select c.id, c.name, c.contact, c.phone, c.classroom_id, c.description, c.create_time,
+               concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c
+                 left join classroom cl on c.classroom_id = cl.id
+        where c.classroom_id = #{classroomId}
+        order by c.id desc
+    </select>
+
+    <!-- 删除 -->
+    <delete id="deleteById">
+        delete from `committee` where id = #{id}
+    </delete>
+
+    <!-- 插入 -->
+    <insert id="insert" parameterType="com.example.entity.Committee" useGeneratedKeys="true">
+        insert into `committee` (name, contact, phone, classroom_id, description, create_time)
+        values (#{name}, #{contact}, #{phone}, #{classroomId}, #{description}, #{createTime})
+    </insert>
+
+    <!-- 更新 -->
+    <update id="updateById" parameterType="com.example.entity.Committee">
+        update `committee`
+        <set>
+            <if test="name != null">name = #{name},</if>
+            <if test="contact != null">contact = #{contact},</if>
+            <if test="phone != null">phone = #{phone},</if>
+            <if test="classroomId != null">classroom_id = #{classroomId},</if>
+            <if test="description != null">description = #{description},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 根据教师ID查询所有家委（不带分页） -->
+    <select id="selectListByTeacherId" resultMap="CommitteeResultMap">
+        select c.id, c.name, c.contact, c.phone, c.classroom_id, c.description, c.create_time,
+               concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c
+                 left join classroom cl on c.classroom_id = cl.id
+        where c.classroom_id in (
+            select classroom_id from teacher_classroom where teacher_id = #{teacherId}
+        )
+        order by c.id desc
+    </select>
+
+</mapper>

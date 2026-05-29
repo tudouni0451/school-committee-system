@@ -1,0 +1,73 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CartMapper">
+
+    <!-- 查询所有购物车 -->
+    <!-- cart.* 购物车所有字段 -->
+    <!-- task.name as taskName 关联查询任务名称 存到Cart对象的taskName属性 -->
+    <!-- task.img as taskImg 关联查询任务图片 存到Cart对象的taskImg属性 -->
+    <!-- left join task 左连接 即使任务被删了 购物车记录还在 -->
+    <!-- <if test="parentId !=null" 如果传了parentId 就只能查某个家长的购物车 即自己查自己的 -->
+    <select id="selectAll" resultType="com.example.entity.Cart">
+        select cart.*,
+        task.name as taskName,
+        task.img as taskImg,
+        tl.content as taskListContent,
+        tl.workload_hours as workloadHours,
+        s.name as skillName
+        from cart
+        left join task on cart.task_id = task.id
+        left join task_list tl on cart.task_list_id = tl.id
+        left join skill s on tl.skill_id = s.id
+        <where>
+            <if test="parentId != null"> and cart.parent_id = #{parentId}</if>
+        </where>
+        order by cart.id desc
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultType="com.example.entity.Cart">
+        select * from `cart` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `cart` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.Cart" useGeneratedKeys="true">
+        insert into `cart`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="taskId != null">task_id,</if>
+            <if test="taskListId != null">task_list_id,</if>  <!-- 新增 -->
+            <if test="parentId != null">parent_id,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="taskId != null">#{taskId},</if>
+            <if test="taskListId != null">#{taskListId},</if>  <!-- 新增 -->
+            <if test="parentId != null">#{parentId},</if>
+        </trim>
+    </insert>
+
+    <!-- update语句 -->
+    <update id="updateById" parameterType="com.example.entity.Cart">
+        update `cart`
+        <set>
+            <if test="id != null">
+                id = #{id},
+            </if>
+            <if test="taskId != null">
+                task_id = #{taskId},
+            </if>
+            <if test="parentId != null">
+                parent_id = #{parentId},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

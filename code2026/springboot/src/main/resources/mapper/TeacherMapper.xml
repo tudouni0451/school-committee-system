@@ -1,0 +1,42 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.TeacherMapper">
+
+    <select id="selectAll" resultType="com.example.entity.Teacher">
+        select * from `teacher`
+        <where>
+            <if test="name != null">name like concat('%', #{name}, '%')</if>
+        </where>
+        order by id desc
+    </select>
+
+    <select id="selectByUsername" resultType="com.example.entity.Teacher">
+        select * from `teacher` where username = #{username}
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.Teacher">
+        select * from `teacher` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `teacher` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.Teacher" useGeneratedKeys="true" keyProperty="id">
+        insert into `teacher` (username, password, name, avatar, role, status)
+        values (#{username}, #{password}, #{name}, #{avatar}, #{role}, #{status})
+    </insert>
+
+    <update id="updateById">
+        update `teacher`
+        set username = #{username},
+            password = #{password},
+            name = #{name},
+            avatar = #{avatar},
+            role = #{role},
+            status = #{status}
+        where id = #{id}
+    </update>
+</mapper>

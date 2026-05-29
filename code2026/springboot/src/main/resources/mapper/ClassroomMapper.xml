@@ -1,0 +1,144 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ClassroomMapper">
+
+    <!-- 查询所有班级：id=selectAll（和接口方法名一致）；resultType=返回类型（Classroom实体） -->
+    <select id="selectAll" resultType="com.example.entity.Classroom">
+        <!-- SQL语句：查classroom表的字段，关联teacher_classroom和teacher表，拼接教师名 -->
+        select c.id, c.grade, c.room, c.display_name as displayName,
+        c.graduate_year as graduateYear, c.is_graduated as isGraduated,
+        c.grade_level as gradeLevel,c.remark, c.invite_code as inviteCode,
+        <!-- 将班级关联的所有教师姓名用逗号拼接成一个字符串 -->
+        (select GROUP_CONCAT(t.name)
+        from teacher_classroom tc
+        left join teacher t on tc.teacher_id = t.id
+        where tc.classroom_id = c.id) as teacherName -- 关联查询当前班级的教师名
+        from classroom c
+        <where>
+            <!-- 如果grade不为空，拼like条件（模糊查询） -->
+            <!-- 使用 concat('%', #{grade}, '%')实现模糊查询（例如 grade='一'可匹配“一年级”、“一班” -->
+            <if test="grade != null and grade != ''">
+                and c.grade like concat('%', #{grade}, '%')
+            </if>
+        </where>
+        order by c.id desc
+    </select>
+
+    <!-- 查询未被教师关联的班级 -->
+    <!-- 查询还没有任何教师关联的班级（用于给教师分配班级时下拉选择） -->
+    <select id="selectAvailableByClassroomIds" resultType="com.example.entity.Classroom">
+        select c.*,
+        concat(c.grade, '（', c.room, '）') as displayName
+        from classroom c
+        where c.id in
+        <foreach collection="classroomIds" item="id" open="(" separator="," close=")">
+            #{id}
+        </foreach>
+        and (
+        c.id not in (
+        select classroom_id from committee where classroom_id is not null
+        )
+        <if test="currentCommitteeId != null">
+            or c.id = (
+            select classroom_id from committee where id = #{currentCommitteeId}
+            )
+        </if>
+        )
+        order by c.id
+    </select>
+
+    <!-- 查询没有家委的班级 -->
+    <!-- 过滤cm.id is null -->
+    <select id="selectAvailableForTeacher" resultType="com.example.entity.Classroom">
+        select c.*,
+               concat(c.grade, '（', c.room, '）') as className
+        from classroom c
+        where c.id not in (
+            select distinct classroom_id
+            from teacher_classroom
+            where classroom_id is not null
+        )
+        order by c.id desc
+    </select>
+
+    <!-- 查询没有家委的班级 -->
+    <select id="selectWithoutCommittee" resultType="com.example.entity.Classroom">
+        select c.*,
+               concat(c.grade, '（', c.room, '）') as className
+        from classroom c
+                 left join committee cm on c.id = cm.classroom_id
+        where cm.id is null
+        order by c.id desc
+    </select>
+
+    <!-- 简单根据主键ID查询 -->
+    <select id="selectById" resultType="com.example.entity.Classroom">
+        select * from `classroom` where id = #{id}
+    </select>
+
+    <!-- 删除语句 物理删除 -->
+    <delete id="deleteById">
+        delete from `classroom` where id = #{id}
+    </delete>
+
+    <!-- 修改后insert语句，包含所有新字段 -->
+    <!-- 只插入非null字段，避免默认值被覆盖 -->
+    <insert id="insert" parameterType="com.example.entity.Classroom" useGeneratedKeys="true">
+        insert into `classroom`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="grade != null">grade,</if>
+            <if test="room != null">room,</if>
+            <if test="displayName != null">display_name,</if>
+            <if test="graduateYear != null">graduate_year,</if>
+            <if test="isGraduated != null">is_graduated,</if>
+            <if test="gradeLevel != null">grade_level,</if>
+            <if test="remark != null">remark,</if>
+            <if test="inviteCode != null">invite_code,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="grade != null">#{grade},</if>
+            <if test="room != null">#{room},</if>
+            <if test="displayName != null">#{displayName},</if>
+            <if test="graduateYear != null">#{graduateYear},</if>
+            <if test="isGraduated != null">#{isGraduated},</if>
+            <if test="gradeLevel != null">#{gradeLevel},</if>
+            <if test="remark != null">#{remark},</if>
+            <if test="inviteCode != null">#{inviteCode},</if>
+        </trim>
+    </insert>
+
+    <!-- 动态更新 -->
+    <update id="updateById" parameterType="com.example.entity.Classroom">
+        update `classroom`
+        <set>
+            <if test="grade != null">grade = #{grade},</if>
+            <if test="room != null">room = #{room},</if>
+            <if test="displayName != null">display_name = #{displayName},</if>
+            <if test="graduateYear != null">graduate_year = #{graduateYear},</if>
+            <if test="isGraduated != null">is_graduated = #{isGraduated},</if>
+            <if test="gradeLevel != null">grade_level = #{gradeLevel},</if>
+            <if test="remark != null">remark = #{remark},</if>
+            <if test="inviteCode != null">invite_code = #{inviteCode},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 根据邀请码查询班级 -->
+    <select id="selectByInviteCode" resultType="com.example.entity.Classroom">
+        select * from `classroom` where invite_code = #{inviteCode} limit 1
+    </select>
+
+    <!-- 检查某个年级和班级是否已存在（新增时避免重复） -->
+    <select id="selectByGradeAndRoom" resultType="com.example.entity.Classroom">
+        select * from `classroom`
+        where grade = #{grade}
+          and room = #{room}
+            limit 1
+    </select>
+
+</mapper>

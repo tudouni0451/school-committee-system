@@ -1,0 +1,191 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ParentMapper">
+
+    <!-- 查询所有（管理员用） -->
+    <select id="selectAll" resultType="com.example.entity.Parent">
+        -- 班级的年级和班号
+        select p.*, c.grade, c.room,
+        -- 生成如“一年级（1）班”的展示名
+        concat(c.grade, '（', c.room, '）') as className,
+        cm.name as committeeName,
+        -- 子查询关联parent_skill和skill表，将该家长所有技能名称用逗号拼接成一个字符串
+        (select GROUP_CONCAT(s.name) from parent_skill ps left join skill s on ps.skill_id = s.id where ps.parent_id = p.id) as skillNames
+        from parent p
+        left join classroom c on p.classroom_id = c.id
+        left join committee cm on p.committee_id = cm.id
+        <where>
+            <if test="name != null and name != ''">
+                and p.name like concat('%', #{name}, '%')
+            </if>
+            <if test="classroomId != null">
+                and p.classroom_id = #{classroomId}
+            </if>
+        </where>
+        order by p.id desc
+    </select>
+
+<!--    查询家委会成员-->
+    <select id="selectByCommitteeIdOnly" resultType="com.example.entity.Parent">
+        select * from parent
+        where committee_id = #{committeeId}
+          and committee_status = '已通过'
+          and status = '启用'
+    </select>
+
+<!--    根据家委会+技能查询家长-->
+<!--    用于系统自动分配任务时，匹配任务清单所需的技能-->
+    <select id="selectByCommitteeIdAndSkill" resultType="com.example.entity.Parent">
+        select p.* from parent p
+                            left join parent_skill ps on p.id = ps.parent_id
+        where p.committee_id = #{committeeId}
+          and p.committee_status = '已通过'
+          and p.status = '启用'
+          and ps.skill_id = #{skillId}
+    </select>
+
+<!--    根据班级 ID 查询家长-->
+    <select id="selectByClassroomId" resultType="com.example.entity.Parent">
+        select * from parent where classroom_id = #{classroomId} and status = '已通过'
+    </select>
+
+<!--    根据班级+技能查询家长-->
+    <select id="selectBySkillId" resultType="com.example.entity.Parent">
+        select p.* from parent p
+                            left join parent_skill ps on p.id = ps.parent_id
+        where p.classroom_id = #{classroomId}
+          and ps.skill_id = #{skillId}
+          and p.status = '已通过'
+    </select>
+
+<!--    清空家长的家委信息-->
+<!--    家长退出家委会或被移出家委会时，清除其家委会关联字段-->
+    <update id="clearCommitteeInfo">
+        UPDATE parent
+        SET committee_id = null,
+            committee_status = '已移出',
+            apply_time = null
+        WHERE id = #{parentId}
+    </update>
+
+    <!-- 只更新家委相关信息 -->
+    <update id="updateCommitteeInfo">
+        update `parent`
+        set
+            committee_id = #{committeeId},
+            committee_status = #{committeeStatus},
+            apply_time = #{applyTime}
+        where id = #{id}
+    </update>
+
+    <!-- 根据家委ID查询家长列表（带技能名称） -->
+    <select id="selectByCommitteeId" resultType="com.example.entity.Parent">
+        select p.*,
+        (select GROUP_CONCAT(s.name)
+        from parent_skill ps
+        left join skill s on ps.skill_id = s.id
+        where ps.parent_id = p.id) as skillNames
+        from parent p
+        where p.committee_id = #{committeeId}
+        and p.committee_status = '已通过'  <!-- 新增：只查询已通过的家委成员 -->
+        <if test="parentName != null and parentName != ''">
+            and p.name like concat('%', #{parentName}, '%')
+        </if>
+        order by p.id desc
+    </select>
+
+<!--    根据多个班级 ID 查询家长-->
+    <select id="selectByClassroomIds" resultType="com.example.entity.Parent">
+        select p.*, c.grade, c.room,
+        concat(c.grade, '（', c.room, '）') as className,
+        cm.name as committeeName,
+        (select GROUP_CONCAT(s.name) from parent_skill ps left join skill s on ps.skill_id = s.id where ps.parent_id = p.id) as skillNames
+        from parent p
+        left join classroom c on p.classroom_id = c.id
+        left join committee cm on p.committee_id = cm.id
+        <where>
+            p.classroom_id in
+            <foreach collection="classroomIds" item="classroomId" open="(" separator="," close=")">
+                #{classroomId}
+            </foreach>
+            <if test="name != null and name != ''">
+                and p.name like concat('%', #{name}, '%')
+            </if>
+        </where>
+        order by p.id desc
+    </select>
+
+<!--    根据用户名查询-->
+    <select id="selectByUsername" resultType="com.example.entity.Parent">
+        select * from `parent` where username = #{username}
+    </select>
+
+<!--    根据主键查询-->
+    <select id="selectById" resultType="com.example.entity.Parent">
+        select * from `parent` where id = #{id}
+    </select>
+
+<!--    删除家长-->
+    <delete id="deleteById">
+        delete from `parent` where id = #{id}
+    </delete>
+
+<!--    新增家长-->
+    <insert id="insert" parameterType="com.example.entity.Parent">
+        insert into `parent` (username, password, name, avatar, classroom_id, skill, role, committee_id, committee_status, apply_time, status)
+        values (#{username}, #{password}, #{name}, #{avatar}, #{classroomId}, #{skill}, #{role},#{committeeId}, #{committeeStatus}, #{applyTime}, #{status})
+    </insert>
+
+<!--    更新账号状态-->
+    <update id="updateStatus">
+        update `parent`
+        set status = #{status}
+        where id = #{id}
+    </update>
+
+    <!-- ParentMapper.xml 中的更新语句 -->
+    <update id="updateById">
+        update `parent`
+        SET
+        username = #{username},
+        password = #{password},
+        name = #{name},
+        classroom_id = #{classroomId},
+        role = #{role},
+        committee_id = #{committeeId},
+        committee_status = #{committeeStatus},
+        apply_time = #{applyTime},
+        status = #{status}
+        where id = #{id}
+    </update>
+
+    <!-- 退出家委会专用更新 -->
+    <update id="updateCommitteeExit">
+        update `parent`
+        SET
+        committee_id = null,
+        committee_status = '已移出'
+        where id = #{parentId}
+    </update>
+
+    <!-- 选择性更新家长信息（只更新非null字段） -->
+    <update id="updateSelective" parameterType="com.example.entity.Parent">
+        UPDATE parent
+        <set>
+            <if test="username != null">username = #{username},</if>
+            <if test="password != null">password = #{password},</if>
+            <if test="name != null">name = #{name},</if>
+            <if test="classroomId != null">classroom_id = #{classroomId},</if>
+            <if test="skill != null">skill = #{skill},</if>
+            <if test="avatar != null">avatar = #{avatar},</if>
+            <if test="role != null">role = #{role},</if>
+            <if test="committeeId != null">committee_id = #{committeeId},</if>
+            <if test="committeeStatus != null">committee_status = #{committeeStatus},</if>
+            <if test="applyTime != null">apply_time = #{applyTime},</if>
+            <if test="status != null">status = #{status},</if>
+        </set>
+        WHERE id = #{id}
+    </update>
+</mapper>

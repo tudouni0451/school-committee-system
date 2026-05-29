@@ -1,0 +1,67 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CollectMapper">
+
+    <!-- 查询所有：联表查询（收藏表 + 任务表 + 用户表） -->
+    <select id="selectAll" resultType="com.example.entity.Collect">
+        select collect.*, task.name as taskName, task.img as taskImg, parent.name as parentName  from `collect`
+        left join task on collect.task_id = task.id  <!-- 关联任务表 -->
+        left join parent on collect.parent_id = parent.id  <!-- 关联用户表 -->
+        <!-- 动态条件：有值才拼接SQL -->
+        <where>
+            <if test="taskName != null"> and task.name like concat('%', #{taskName}, '%')</if>
+            <if test="parentId != null"> and collect.parent_id = #{parentId}</if>
+            <if test="taskId != null"> and collect.task_id = #{taskId}</if>
+        </where>
+        order by collect.id desc <!-- 按ID倒序，最新的在前 -->
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.Collect">
+        select * from `collect` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `collect` where id = #{id}
+    </delete>
+
+    <!-- 新增：动态SQL，有值才插入 -->
+    <insert id="insert" parameterType="com.example.entity.Collect" useGeneratedKeys="true">
+        insert into `collect`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="taskId != null">task_id,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="time != null">time,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="taskId != null">#{taskId},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="time != null">#{time},</if>
+        </trim>
+    </insert>
+
+    <!-- 修改 -->
+    <update id="updateById" parameterType="com.example.entity.Collect">
+        update `collect`
+        <set>
+            <if test="id != null">
+                id = #{id},
+            </if>
+            <if test="taskId != null">
+                task_id = #{taskId},
+            </if>
+            <if test="parentId != null">
+                parent_id = #{parentId},
+            </if>
+            <if test="time != null">
+                time = #{time},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

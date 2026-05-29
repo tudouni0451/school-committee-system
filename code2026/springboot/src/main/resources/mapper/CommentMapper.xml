@@ -1,0 +1,82 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CommentMapper">
+
+    <select id="selectAll" resultType="com.example.entity.Comment">
+        select `comment`.*, parent.name as parentName, parent.avatar as parentAvatar, task.name as taskName, task.img as taskImg
+        from `comment`
+        left join parent on `comment`.parent_id = parent.id
+        left join orders on `comment`.order_id = orders.id
+        left join task on `comment`.task_id = task.id
+        <where>
+            <if test="content != null"> and `comment`.content like concat('%', #{content}, '%')</if>
+            <if test="parentId != null"> and `comment`.parent_id = #{parentId}</if>
+            <if test="taskId != null"> and `comment`.task_id = #{taskId}</if>
+            <if test="orderId != null"> and `comment`.order_id = #{orderId}</if>
+            <if test="taskName != null"> and task.name like concat('%', #{taskName}, '%')</if>
+        </where>
+        order by `comment`.id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.Comment">
+        select * from `comment` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `comment` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.Comment" useGeneratedKeys="true">
+        insert into `comment`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="content != null">content,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="time != null">time,</if>
+            <if test="orderId != null">order_id,</if>
+            <if test="taskId != null">task_id,</if>
+            <if test="score != null">score,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="content != null">#{content},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="time != null">#{time},</if>
+            <if test="orderId != null">#{orderId},</if>
+            <if test="taskId != null">#{taskId},</if>
+            <if test="score != null">#{score},</if>
+        </trim>
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.Comment">
+        update `comment`
+        <set>
+            <if test="id != null">
+                id = #{id},
+            </if>
+            <if test="content != null">
+                content = #{content},
+            </if>
+            <if test="parentId != null">
+                parent_id = #{parentId},
+            </if>
+            <if test="time != null">
+                time = #{time},
+            </if>
+            <if test="orderId != null">
+                order_id = #{orderId},
+            </if>
+            <if test="taskId != null">
+                task_id = #{taskId},
+            </if>
+            <if test="score != null">
+                score = #{score},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

@@ -1,0 +1,45 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.AdminMapper"> <!-- 绑定到对应的Java接口 -->
+    <!-- XML 文件的namespace必须和Mapper接口的全类名一致 -->
+
+    <!-- 条件查询SelectAll  -->
+    <!-- id="selectAll" 对应Java接口的方法名 -->
+    <!-- resultType查询结果封装成Admin对象 -->
+    <!-- 模糊查询 % % -->
+    <!-- order by id desc 按ID降序排列（最新的在最前面） -->
+    <select id="selectAll" resultType="com.example.entity.Admin">
+        select * from `admin`
+        <where>
+            <if test="name != null"> and name like concat('%', #{name}, '%')</if>
+        </where>
+        order by id desc
+    </select>
+
+    <!-- 根据ID查询 -->
+    <select id="selectById" resultType="com.example.entity.Admin">
+        select * from `admin` where id = #{id}
+    </select>
+
+    <!-- delete删除语句 -->
+    <delete id="deleteById">
+        delete from `admin` where id = #{id}
+    </delete>
+
+    <!-- insert插入语句 -->
+    <!-- parameterType 传入的参数是Admin对象 -->
+    <!-- userGeneratedKeys 使用数据库生成的主键ID -->
+    <insert id="insert" parameterType="com.example.entity.Admin" useGeneratedKeys="true">
+        insert into `admin`(id, username, password, name, avatar, role)
+        values (#{id}, #{username}, #{password}, #{name}, #{avatar}, #{role})
+    </insert>
+
+    <!-- update更新语句 -->
+    <update id="updateById" parameterType="com.example.entity.Admin">
+        update `admin` set username = #{username}, password = #{password}, name = #{name}, avatar = #{avatar}, role = #{role}
+        where id = #{id} 
+    </update>
+
+</mapper>

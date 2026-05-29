@@ -1,0 +1,71 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.TaskSkillMapper">
+
+    <select id="selectAll" resultType="com.example.entity.TaskSkill">
+        select ts.*,
+        t.name as taskName,
+        s.name as skillName
+        from `task_skill` ts
+        left join task t on ts.task_id = t.id
+        left join skill s on ts.skill_id = s.id
+        <where>
+            <if test="taskId != null">
+                and ts.task_id = #{taskId}
+            </if>
+        </where>
+        order by ts.id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.TaskSkill">
+        select * from `task_skill` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `task_skill` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.TaskSkill" useGeneratedKeys="true" keyProperty="id">
+        insert into `task_skill`(task_id, skill_id)
+        values(#{taskId}, #{skillId})
+    </insert>
+    <update id="updateById" parameterType="com.example.entity.TaskSkill">
+        update `task_skill`
+        <set>
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="skillId != null">skill_id = #{skillId},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 根据任务ID查询技能ID列表 -->
+    <select id="selectSkillIdsByTaskId" resultType="java.lang.Integer">
+        select skill_id from `task_skill` where task_id = #{taskId}
+    </select>
+
+    <!-- 根据任务ID查询所有关联 -->
+    <select id="selectByTaskId" resultType="com.example.entity.TaskSkill">
+        select * from `task_skill` where task_id = #{taskId}
+    </select>
+
+    <!-- 根据任务ID删除所有关联 -->
+    <delete id="deleteByTaskId">
+        delete from `task_skill` where task_id = #{taskId}
+    </delete>
+
+    <!-- 根据任务ID和技能ID删除单个关联 -->
+    <delete id="deleteByTaskIdAndSkillId">
+        delete from `task_skill` where task_id = #{taskId} and skill_id = #{skillId}
+    </delete>
+
+    <!-- 根据任务ID查询技能详情列表 -->
+    <select id="selectSkillsByTaskId" resultType="com.example.entity.Skill">
+        select s.*
+        from task_skill ts
+                 left join skill s on ts.skill_id = s.id
+        where ts.task_id = #{taskId}
+    </select>
+
+</mapper>

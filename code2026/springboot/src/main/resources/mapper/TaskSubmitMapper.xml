@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.TaskSubmitMapper">
+
+    <insert id="insert" parameterType="com.example.entity.TaskSubmit" useGeneratedKeys="true" keyProperty="id">
+        insert into task_submit (task_assign_id, parent_id, content, images, status, submit_time)
+        values (#{taskAssignId}, #{parentId}, #{content}, #{images}, #{status}, #{submitTime})
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.TaskSubmit">
+        update task_submit
+        set status = #{status},
+            score = #{score},
+            teacher_comment = #{teacherComment},
+            review_time = #{reviewTime}
+        where id = #{id}
+    </update>
+
+    <select id="selectLatestByTaskAssignId" resultType="com.example.entity.TaskSubmit">
+        select * from task_submit where task_assign_id = #{taskAssignId} order by id desc limit 1
+    </select>
+
+    <select id="selectByTaskAssignId" resultType="com.example.entity.TaskSubmit">
+        select * from task_submit where task_assign_id = #{taskAssignId} order by id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.TaskSubmit">
+        select * from task_submit where id = #{id}
+    </select>
+
+    <select id="selectByParentId" resultType="com.example.entity.TaskSubmit">
+        select ts.*,
+        t.name as taskName,
+        tl.content as taskListContent,
+        p.name as parentName
+        from task_submit ts
+        left join task_assign ta on ts.task_assign_id = ta.id
+        left join task_list tl on ta.task_list_id = tl.id
+        left join task t on ta.task_id = t.id
+        left join parent p on ts.parent_id = p.id
+        where ts.parent_id = #{parentId}
+        <if test="status != null and status != ''">
+            and ts.status = #{status}
+        </if>
+        order by ts.id desc
+    </select>
+
+    <select id="selectByStatus" resultType="com.example.entity.TaskSubmit">
+        select ts.*,
+        t.name as taskName,
+        tl.content as taskListContent,
+        p.name as parentName,
+        t.img as taskImg   <!-- 新增 -->
+        from task_submit ts
+        left join task_assign ta on ts.task_assign_id = ta.id
+        left join task_list tl on ta.task_list_id = tl.id
+        left join task t on ta.task_id = t.id
+        left join parent p on ts.parent_id = p.id
+        <where>
+            <if test="status != null and status != ''">
+                ts.status = #{status}
+            </if>
+        </where>
+        order by ts.id desc
+    </select>
+
+</mapper>

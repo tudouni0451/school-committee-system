@@ -1,0 +1,92 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.SubmitMapper">
+
+    <select id="selectAll" resultType="com.example.entity.Submit">
+        select submit.*, task.name as taskName, task.img as taskImg, parent.name as parentName  from `submit`
+        left join task on submit.task_id = task.id
+        left join parent on submit.parent_id = parent.id
+        left join orders on submit.order_id = orders.id
+        <where>
+            <if test="taskName != null"> and task.name like concat('%', #{taskName}, '%')</if>
+            <if test="parentId != null"> and submit.parent_id = #{parentId}</if>
+            <if test="taskId != null"> and submit.task_id = #{taskId}</if>
+            <if test="taskAssignId != null"> and submit.task_assign_id = #{taskAssignId}</if>
+        </where>
+        order by submit.id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.Submit">
+        select * from `submit` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `submit` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.Submit" useGeneratedKeys="true">
+        insert into `submit`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="taskId != null">task_id,</if>
+            <if test="parentId != null">parent_id,</if>
+            <if test="orderId != null">order_id,</if>
+            <if test="taskAssignId != null">task_assign_id,</if>
+            <if test="content != null">content,</if>
+            <if test="img != null">img,</if>
+            <if test="status != null">status,</if>
+            <if test="time != null">time,</if>
+            <if test="teacherComment != null">teacher_comment,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="taskId != null">#{taskId},</if>
+            <if test="parentId != null">#{parentId},</if>
+            <if test="orderId != null">#{orderId},</if>
+            <if test="taskAssignId != null">#{taskAssignId},</if>
+            <if test="content != null">#{content},</if>
+            <if test="img != null">#{img},</if>
+            <if test="status != null">#{status},</if>
+            <if test="time != null">#{time},</if>
+            <if test="teacherComment != null">#{teacherComment},</if>
+        </trim>
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.Submit">
+        update `submit`
+        <set>
+            <if test="id != null">
+                id = #{id},
+            </if>
+            <if test="taskId != null">
+                task_id = #{taskId},
+            </if>
+            <if test="parentId != null">
+                parent_id = #{parentId},
+            </if>
+            <if test="orderId != null">
+                order_id = #{orderId},
+            </if>
+            <if test="teacherComment != null">
+                teacher_comment = #{teacherComment},
+            </if>
+            <if test="content != null">
+                content = #{content},
+            </if>
+            <if test="img != null">
+                img = #{img},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="time != null">
+                time = #{time},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

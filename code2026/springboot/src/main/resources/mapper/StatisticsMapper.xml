@@ -1,0 +1,138 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.StatisticsMapper">
+
+    <!-- 教师端：家长贡献统计 -->
+    <select id="selectParentContributions" resultType="com.example.vo.ParentContributionVO">
+        SELECT
+        p.id AS parentId,
+        p.name AS parentName,
+        COUNT(DISTINCT CASE WHEN ts.id IS NOT NULL THEN ta.task_id END) AS taskCount,
+        COUNT(DISTINCT ts.id) AS completedListCount,
+        IFNULL(SUM(CASE WHEN ts.id IS NOT NULL THEN ta.assigned_workload END), 0) AS totalWorkload,
+        IFNULL(AVG(ts.score), 0) AS avgScore
+        FROM parent p
+        LEFT JOIN task_assign ta ON p.id = ta.parent_id
+        LEFT JOIN task_submit ts ON ta.id = ts.task_assign_id
+        AND ts.status = '已通过'
+        AND YEAR(ts.submit_time) = #{year}
+        <if test="month != null">AND MONTH(ts.submit_time) = #{month}</if>
+        WHERE p.committee_id = #{committeeId}
+        AND p.committee_status = '已通过'
+        AND p.status = '启用'
+        AND EXISTS (
+        SELECT 1 FROM committee c
+        JOIN teacher_classroom tc ON c.classroom_id = tc.classroom_id
+        WHERE c.id = p.committee_id AND tc.teacher_id = #{teacherId}
+        )
+        GROUP BY p.id, p.name
+        ORDER BY p.id
+    </select>
+
+    <!-- 教师端：家委活跃度统计 -->
+    <select id="selectCommitteeActivities" resultType="com.example.vo.CommitteeActivityVO">
+        SELECT
+        c.id AS committeeId,
+        c.name AS committeeName,
+        COUNT(DISTINCT t.id) AS taskCount,
+        (SELECT COUNT(*) FROM parent p
+        WHERE p.committee_id = c.id
+        AND p.committee_status = '已通过'
+        AND p.status = '启用') AS parentCount,
+        IFNULL((
+        SELECT COUNT(DISTINCT ts.id)
+        FROM task t2
+        JOIN task_assign ta2 ON t2.id = ta2.task_id
+        JOIN task_submit ts ON ta2.id = ts.task_assign_id
+        WHERE ts.status = '已通过'
+        AND YEAR(ts.submit_time) = #{year}
+        <if test="month != null">AND MONTH(ts.submit_time) = #{month}</if>
+        AND t2.committee_id = c.id
+        ), 0) AS completedListCount,
+        IFNULL((
+        SELECT SUM(ta2.assigned_workload)
+        FROM task t2
+        JOIN task_assign ta2 ON t2.id = ta2.task_id
+        JOIN task_submit ts ON ta2.id = ts.task_assign_id
+        WHERE ts.status = '已通过'
+        AND YEAR(ts.submit_time) = #{year}
+        <if test="month != null">AND MONTH(ts.submit_time) = #{month}</if>
+        AND t2.committee_id = c.id
+        ), 0) AS totalWorkload
+        FROM committee c
+        LEFT JOIN task t ON c.id = t.committee_id
+        AND t.start IS NOT NULL
+        AND YEAR(t.start) = #{year}
+        <if test="month != null">AND MONTH(t.start) = #{month}</if>
+        WHERE EXISTS (
+        SELECT 1 FROM teacher_classroom tc
+        WHERE tc.classroom_id = c.classroom_id AND tc.teacher_id = #{teacherId}
+        )
+        GROUP BY c.id, c.name
+        ORDER BY c.id
+    </select>
+
+    <!-- 管理员端：家长贡献统计（无 teacherId 权限） -->
+    <select id="selectAdminParentContributions" resultType="com.example.vo.ParentContributionVO">
+        SELECT
+        p.id AS parentId,
+        p.name AS parentName,
+        COUNT(DISTINCT CASE WHEN ts.id IS NOT NULL THEN ta.task_id END) AS taskCount,
+        COUNT(DISTINCT ts.id) AS completedListCount,
+        IFNULL(SUM(CASE WHEN ts.id IS NOT NULL THEN ta.assigned_workload END), 0) AS totalWorkload,
+        IFNULL(AVG(ts.score), 0) AS avgScore
+        FROM parent p
+        LEFT JOIN task_assign ta ON p.id = ta.parent_id
+        LEFT JOIN task_submit ts ON ta.id = ts.task_assign_id
+        AND ts.status = '已通过'
+        AND YEAR(ts.submit_time) = #{year}
+        <if test="month != null">AND MONTH(ts.submit_time) = #{month}</if>
+        WHERE p.committee_id = #{committeeId}
+        AND p.committee_status = '已通过'
+        AND p.status = '启用'
+        GROUP BY p.id, p.name
+        ORDER BY p.id
+    </select>
+
+    <!-- 管理员端：家委活跃度统计（无 teacherId 权限） -->
+    <select id="selectAdminCommitteeActivities" resultType="com.example.vo.CommitteeActivityVO">
+        SELECT
+        c.id AS committeeId,
+        c.name AS committeeName,
+        COUNT(DISTINCT t.id) AS taskCount,
+        (SELECT COUNT(*) FROM parent p
+        WHERE p.committee_id = c.id
+        AND p.committee_status = '已通过'
+        AND p.status = '启用') AS parentCount,
+        IFNULL((
+        SELECT COUNT(DISTINCT ts.id)
+        FROM task t2
+        JOIN task_assign ta2 ON t2.id = ta2.task_id
+        JOIN task_submit ts ON ta2.id = ts.task_assign_id
+        WHERE ts.status = '已通过'
+        AND YEAR(ts.submit_time) = #{year}
+        <if test="month != null">AND MONTH(ts.submit_time) = #{month}</if>
+        AND t2.committee_id = c.id
+        ), 0) AS completedListCount,
+        IFNULL((
+        SELECT SUM(ta2.assigned_workload)
+        FROM task t2
+        JOIN task_assign ta2 ON t2.id = ta2.task_id
+        JOIN task_submit ts ON ta2.id = ts.task_assign_id
+        WHERE ts.status = '已通过'
+        AND YEAR(ts.submit_time) = #{year}
+        <if test="month != null">AND MONTH(ts.submit_time) = #{month}</if>
+        AND t2.committee_id = c.id
+        ), 0) AS totalWorkload
+        FROM committee c
+        LEFT JOIN task t ON c.id = t.committee_id
+        AND t.start IS NOT NULL
+        AND YEAR(t.start) = #{year}
+        <if test="month != null">AND MONTH(t.start) = #{month}</if>
+        GROUP BY c.id, c.name
+        ORDER BY c.id
+    </select>
+
+</mapper>

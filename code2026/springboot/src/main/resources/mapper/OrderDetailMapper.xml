@@ -1,0 +1,86 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.OrderDetailMapper">
+
+    <!-- 根据订单ID查询所有订单详情 -->
+    <select id="selectByOrderId" resultType="com.example.entity.OrderDetail">
+        select * from order_detail where order_id = #{orderId} order by id desc
+    </select>
+
+    <!-- 根据任务清单ID查询未完成的订单详情（防重复申请） -->
+    <select id="selectByTaskListIdAndStatus" resultType="com.example.entity.OrderDetail">
+        select * from order_detail
+        where task_list_id = #{taskListId}
+          and order_id in (select id from orders where status in ('待审核','已通过'))
+            limit 1
+    </select>
+
+    <!-- 根据订单ID和任务ID查询最新的提交记录 -->
+    <select id="selectLatestSubmit" resultType="com.example.entity.Submit">
+        select * from submit
+        where order_id = #{orderId} and task_id = #{taskId}
+        order by id desc limit 1
+    </select>
+
+    <!-- 通用查询（保留原有，但去掉group by避免丢失数据） -->
+    <select id="selectAll" resultType="com.example.entity.OrderDetail">
+        select od.*
+        from order_detail od
+        <where>
+            <if test="orderId != null">
+                and od.order_id = #{orderId}
+            </if>
+        </where>
+        order by od.id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.OrderDetail">
+        select * from order_detail where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from order_detail where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.OrderDetail" useGeneratedKeys="true" keyProperty="id">
+        insert into order_detail
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderId != null">order_id,</if>
+            <if test="taskId != null">task_id,</if>
+            <if test="taskListId != null">task_list_id,</if>
+            <if test="taskName != null">task_name,</if>
+            <if test="taskImg != null">task_img,</if>
+            <if test="taskListContent != null">task_list_content,</if>
+            <if test="taskAssignId != null">task_assign_id,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="orderId != null">#{orderId},</if>
+            <if test="taskId != null">#{taskId},</if>
+            <if test="taskListId != null">#{taskListId},</if>
+            <if test="taskName != null">#{taskName},</if>
+            <if test="taskImg != null">#{taskImg},</if>
+            <if test="taskListContent != null">#{taskListContent},</if>
+            <if test="taskAssignId != null">#{taskAssignId},</if>
+        </trim>
+    </insert>
+
+    <select id="selectByOrderIdAndTaskId" resultType="com.example.entity.OrderDetail">
+        select * from order_detail where order_id = #{orderId} and task_id = #{taskId} limit 1
+    </select>
+
+    <update id="updateById" parameterType="com.example.entity.OrderDetail">
+        update order_detail
+        <set>
+            <if test="taskId != null">task_id = #{taskId},</if>
+            <if test="orderId != null">order_id = #{orderId},</if>
+            <if test="taskImg != null">task_img = #{taskImg},</if>
+            <if test="taskName != null">task_name = #{taskName},</if>
+            <if test="taskAssignId != null">task_assign_id = #{taskAssignId},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

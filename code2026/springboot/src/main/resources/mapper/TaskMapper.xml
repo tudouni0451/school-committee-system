@@ -1,0 +1,172 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.TaskMapper">
+
+    <select id="selectAll" resultType="com.example.entity.Task">
+        select `task`.*, teacher.name as teacherName, c.name as committeeName
+        from `task`
+        left join teacher on task.teacher_id = teacher.id
+        left join classroom on task.classroom_id = classroom.id
+        left join committee c on task.committee_id = c.id
+        <where>
+            <if test="name != null and name != ''">
+                and `task`.name like concat('%', #{name}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                and `task`.status = #{status}
+            </if>
+            <if test="recommend != null and recommend != ''">
+                and `task`.recommend = #{recommend}
+            </if>
+            <if test="committeeId != null">
+                and `task`.committee_id = #{committeeId}
+            </if>
+        </where>
+        order by `task`.id desc
+    </select>
+
+    <select id="selectTeacherArchive" resultType="com.example.entity.Task">
+        select task.*, teacher.name as teacherName, c.name as committeeName
+        from task
+        left join teacher on task.teacher_id = teacher.id
+        left join committee c on task.committee_id = c.id
+        where task.committee_id in (
+        select c.id
+        from committee c
+        join teacher_classroom tc on c.classroom_id = tc.classroom_id
+        where tc.teacher_id = #{teacherId}
+        )
+        <if test="name != null and name != ''">
+            and task.name like concat('%', #{name}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            and task.status = #{status}
+        </if>
+        <if test="committeeId != null">
+            and task.committee_id = #{committeeId}
+        </if>
+        order by task.id desc
+    </select>
+
+    <!-- 家长端：查询家长参与的所有任务（通过分配或订单） -->
+    <select id="selectParentArchive" resultType="com.example.entity.Task">
+        select distinct task.*, teacher.name as teacherName, c.name as committeeName
+        from task
+        left join teacher on task.teacher_id = teacher.id
+        left join committee c on task.committee_id = c.id
+        where task.id in (
+        select ta.task_id from task_assign ta where ta.parent_id = #{parentId}
+        union
+        select od.task_id from orders o
+        join order_detail od on o.id = od.order_id
+        where o.parent_id = #{parentId}
+        )
+        <if test="name != null and name != ''">
+            and task.name like concat('%', #{name}, '%')
+        </if>
+        <if test="status != null and status != ''">
+            and task.status = #{status}
+        </if>
+        order by task.id desc
+    </select>
+
+    <select id="selectByStatus" resultType="com.example.entity.Task">
+        select * from task where status = #{status}
+    </select>
+
+    <update id="updateRecommend" parameterType="com.example.entity.Task">
+        update `task`
+        set recommend = #{recommend}
+        where id = #{id}
+    </update>
+
+    <select id="selectById" resultType="com.example.entity.Task">
+        select t.*, c.name as committeeName
+        from `task` t
+                 left join committee c on t.committee_id = c.id
+        where t.id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `task` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.Task" useGeneratedKeys="true" keyProperty="id">
+        insert into `task`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">id,</if>
+            <if test="name != null">name,</if>
+            <if test="img != null">img,</if>
+            <if test="description != null">description,</if>
+            <if test="views != null">views,</if>
+            <if test="start != null">start,</if>
+            <if test="deadline != null">deadline,</if>
+            <if test="teacherId != null">teacher_id,</if>
+            <if test="classroomId != null">classroom_id,</if>
+            <if test="status != null">status,</if>
+            <if test="recommend != null">recommend,</if>
+            <if test="committeeId != null">committee_id,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="id != null">#{id},</if>
+            <if test="name != null">#{name},</if>
+            <if test="img != null">#{img},</if>
+            <if test="description != null">#{description},</if>
+            <if test="views != null">#{views},</if>
+            <if test="start != null">#{start},</if>
+            <if test="deadline != null">#{deadline},</if>
+            <if test="teacherId != null">#{teacherId},</if>
+            <if test="classroomId != null">#{classroomId},</if>
+            <if test="status != null">#{status},</if>
+            <if test="recommend != null">#{recommend},</if>
+            <if test="committeeId != null">#{committeeId},</if>
+        </trim>
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.Task">
+        update `task`
+        <set>
+            <if test="id != null">
+                id = #{id},
+            </if>
+            <if test="name != null">
+                name = #{name},
+            </if>
+            <if test="img != null">
+                img = #{img},
+            </if>
+            <if test="description != null">
+                description = #{description},
+            </if>
+            <if test="views != null">
+                views = #{views},
+            </if>
+            <if test="start != null">
+                start = #{start},
+            </if>
+            <if test="deadline != null">
+                deadline = #{deadline},
+            </if>
+            <if test="teacherId != null">
+                teacher_id = #{teacherId},
+            </if>
+            <if test="classroomId != null">
+                classroom_id = #{classroomId},
+            </if>
+            <if test="status != null">
+                status = #{status},
+            </if>
+            <if test="recommend != null">
+                recommend = #{recommend},
+            </if>
+            <if test="committeeId != null">
+                committee_id = #{committeeId},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>

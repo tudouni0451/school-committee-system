@@ -1,0 +1,87 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.TaskAssignMapper">
+
+    <insert id="batchInsert" parameterType="list">
+        insert into task_assign (task_id, task_list_id, parent_id, parent_name, assigned_workload, skill_name)
+        values
+        <foreach collection="list" item="item" separator=",">
+            (#{item.taskId}, #{item.taskListId}, #{item.parentId}, #{item.parentName}, #{item.assignedWorkload}, #{item.skillName})
+        </foreach>
+    </insert>
+
+    <delete id="deleteById">
+        delete from task_assign where id = #{id}
+    </delete>
+
+    <select id="selectByTaskListIdAndParentId" resultType="com.example.entity.TaskAssign">
+        select * from task_assign where task_list_id = #{taskListId} and parent_id = #{parentId}
+    </select>
+
+    <select id="selectByParentId" resultType="com.example.entity.TaskAssign">
+        select ta.*,
+               t.name as taskName,
+               tl.content as taskListContent,
+               s.name as skillName,
+               ca.status as cancelApplyStatus,
+               ts.status as submitStatus
+        from task_assign ta
+                 left join task_list tl on ta.task_list_id = tl.id
+                 left join task t on ta.task_id = t.id
+                 left join skill s on tl.skill_id = s.id
+                 left join cancel_apply ca on ca.task_assign_id = ta.id and ca.status = '待审核'
+                 left join (
+            select task_assign_id, status
+            from task_submit
+            where (task_assign_id, id) in (
+                select task_assign_id, max(id)
+                from task_submit
+                group by task_assign_id
+            )
+        ) ts on ts.task_assign_id = ta.id
+        where ta.parent_id = #{parentId}
+        order by ta.id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.TaskAssign">
+        select * from task_assign where id = #{id}
+    </select>
+
+    <select id="selectByTaskId" resultType="com.example.entity.TaskAssign">
+        select * from task_assign where task_id = #{taskId} order by task_list_id
+    </select>
+
+    <update id="updateById" parameterType="com.example.entity.TaskAssign">
+        update task_assign
+        <set>
+            <if test="parentId != null">parent_id = #{parentId},</if>
+            <if test="parentName != null">parent_name = #{parentName},</if>
+            <if test="assignedWorkload != null">assigned_workload = #{assignedWorkload},</if>
+            <if test="skillName != null">skill_name = #{skillName},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <delete id="deleteByTaskId">
+        delete from task_assign where task_id = #{taskId}
+    </delete>
+
+    <!-- 根据任务清单ID删除分配记录 -->
+    <delete id="deleteByTaskListId">
+        delete from task_assign where task_list_id = #{taskListId}
+    </delete>
+
+    <!-- 根据任务清单ID查询分配记录 -->
+    <select id="selectByTaskListId" resultType="com.example.entity.TaskAssign">
+        select * from task_assign where task_list_id = #{taskListId}
+    </select>
+
+    <!-- 单条插入分配记录（用于手动调整后新增） -->
+    <insert id="insert" parameterType="com.example.entity.TaskAssign" useGeneratedKeys="true" keyProperty="id">
+        insert into task_assign (task_id, task_list_id, parent_id, parent_name, assigned_workload, skill_name)
+        values (#{taskId}, #{taskListId}, #{parentId}, #{parentName}, #{assignedWorkload}, #{skillName})
+    </insert>
+
+</mapper>

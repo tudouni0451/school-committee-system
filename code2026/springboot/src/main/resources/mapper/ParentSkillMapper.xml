@@ -1,0 +1,75 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ParentSkillMapper">
+
+    <!-- 查询所有（带关联） -->
+    <select id="selectAll" resultType="com.example.entity.ParentSkill">
+        select ps.*,
+        p.name as parentName,
+        s.name as skillName,
+        s.description as skillDescription
+        from `parent_skill` ps
+        left join parent p on ps.parent_id = p.id
+        left join skill s on ps.skill_id = s.id
+        <where>
+            <if test="parentId != null">
+                and ps.parent_id = #{parentId}
+            </if>
+            <if test="skillId != null">
+                and ps.skill_id = #{skillId}
+            </if>
+        </where>
+        order by ps.id desc
+    </select>
+
+    <select id="selectById" resultType="com.example.entity.ParentSkill">
+        select * from `parent_skill` where id = #{id}
+    </select>
+
+    <delete id="deleteById">
+        delete from `parent_skill` where id = #{id}
+    </delete>
+
+    <insert id="insert" parameterType="com.example.entity.ParentSkill" useGeneratedKeys="true">
+        insert into `parent_skill`
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="parentId != null">parent_id,</if>
+            <if test="skillId != null">skill_id,</if>
+        </trim>
+        values
+        <trim prefix="(" suffix=")" suffixOverrides=",">
+            <if test="parentId != null">#{parentId},</if>
+            <if test="skillId != null">#{skillId},</if>
+        </trim>
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.ParentSkill">
+        update `parent_skill`
+        <set>
+            <if test="parentId != null">
+                parent_id = #{parentId},
+            </if>
+            <if test="skillId != null">
+                skill_id = #{skillId},
+            </if>
+        </set>
+        where id = #{id}
+    </update>
+
+    <!-- 根据家长ID查询技能ID列表 -->
+    <select id="selectSkillIdsByParentId" resultType="java.lang.Integer">
+        select skill_id from `parent_skill` where parent_id = #{parentId}
+    </select>
+
+    <!-- 根据家长ID删除所有关联 -->
+    <delete id="deleteByParentId">
+        delete from `parent_skill` where parent_id = #{parentId}
+    </delete>
+
+    <!-- 根据家长ID和技能ID删除单个关联 -->
+    <delete id="deleteByParentIdAndSkillId">
+        delete from `parent_skill` where parent_id = #{parentId} and skill_id = #{skillId}
+    </delete>
+</mapper>

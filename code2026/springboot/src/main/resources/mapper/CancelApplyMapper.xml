@@ -1,0 +1,101 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.CancelApplyMapper">
+
+    <insert id="insert" parameterType="com.example.entity.CancelApply" useGeneratedKeys="true" keyProperty="id">
+        insert into cancel_apply (task_assign_id, parent_id, reason, status, apply_time)
+        values (#{taskAssignId}, #{parentId}, #{reason}, #{status}, #{applyTime})
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.CancelApply">
+        update cancel_apply
+        set status = #{status}, reply_reason = #{replyReason}
+        where id = #{id}
+    </update>
+
+    <select id="selectById" resultType="com.example.entity.CancelApply">
+        select * from cancel_apply where id = #{id}
+    </select>
+
+    <!-- 删除取消申请记录 -->
+    <delete id="deleteById">
+        delete from cancel_apply where id = #{id}
+    </delete>
+
+    <select id="selectByParentId" resultType="com.example.entity.CancelApply">
+        select ca.*,
+        t.name as taskName,
+        tl.content as taskListContent,
+        p.name as parentName
+        from cancel_apply ca
+        left join task_assign ta on ca.task_assign_id = ta.id
+        left join task_list tl on ta.task_list_id = tl.id
+        left join task t on ta.task_id = t.id
+        left join parent p on ca.parent_id = p.id
+        where ca.parent_id = #{parentId}
+        <if test="status != null and status != ''">
+            and ca.status = #{status}
+        </if>
+        order by ca.id desc
+    </select>
+
+    <select id="selectByStatus" resultType="com.example.entity.CancelApply">
+        select ca.*,
+        t.name as taskName,
+        tl.content as taskListContent,
+        p.name as parentName,
+        ta.task_id as taskId,        <!-- 新增 -->
+        ta.task_list_id as taskListId <!-- 新增 -->
+        from cancel_apply ca
+        left join task_assign ta on ca.task_assign_id = ta.id
+        left join task_list tl on ta.task_list_id = tl.id
+        left join task t on ta.task_id = t.id
+        left join parent p on ca.parent_id = p.id
+        <where>
+            <if test="status != null and status != ''">
+                ca.status = #{status}
+            </if>
+        </where>
+        order by ca.id desc
+    </select>
+
+    <select id="selectByTeacher" resultType="com.example.entity.CancelApply">
+        select ca.*,
+        t.name as taskName,
+        tl.content as taskListContent,
+        tl.workload_hours as workloadHours,
+        s.name as skillName,
+        t.img as taskImg,
+        p.name as parentName,
+        ta.task_id,
+        ta.task_list_id,
+        ts.id as submitId,
+        ts.content as submitContent,
+        ts.images as submitImages,
+        ts.status as submitStatus
+        from cancel_apply ca
+        left join task_assign ta on ca.task_assign_id = ta.id
+        left join task_list tl on ta.task_list_id = tl.id
+        left join task t on ta.task_id = t.id
+        left join skill s on tl.skill_id = s.id
+        left join parent p on ca.parent_id = p.id
+        left join (
+        select task_assign_id, max(id) as max_id
+        from task_submit
+        group by task_assign_id
+        ) last_submit on last_submit.task_assign_id = ta.id
+        left join task_submit ts on ts.id = last_submit.max_id
+        <where>
+            <if test="parentName != null and parentName != ''">
+                and p.name like concat('%', #{parentName}, '%')
+            </if>
+            <if test="status != null and status != ''">
+                and ca.status = #{status}
+            </if>
+        </where>
+        order by ca.id desc
+    </select>
+
+</mapper>

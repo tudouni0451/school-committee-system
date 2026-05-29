@@ -1,0 +1,129 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper
+        PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN"
+        "http://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.example.mapper.ParentCommitteeApplyMapper">
+
+    <!-- 1. 新增 ResultMap 配置（核心：映射 type 字段） -->
+    <resultMap id="ParentCommitteeApplyResultMap" type="com.example.entity.ParentCommitteeApply">
+        <id column="id" property="id"/>
+        <result column="type" property="type"/> <!-- 申请类型：加入/退出 -->
+        <result column="parent_id" property="parentId"/> <!-- 家长ID -->
+        <result column="parent_name" property="parentName"/> <!-- 待审核/已通过/已拒绝 -->
+        <result column="committee_id" property="committeeId"/>
+        <result column="committee_name" property="committeeName"/>
+        <result column="reason" property="reason"/>
+        <result column="status" property="status"/>
+        <result column="apply_time" property="applyTime"/>
+        <result column="reply_time" property="replyTime"/>
+        <result column="reply_reason" property="replyReason"/>
+    </resultMap>
+
+    <!-- 2. 所有返回 ParentCommitteeApply 的查询，将 resultType 改为 resultMap -->
+    <select id="selectAll" resultMap="ParentCommitteeApplyResultMap">
+        select * from `parent_committee_apply`
+        <where>
+            <if test="parentId != null">
+                and parent_id = #{parentId}
+            </if>
+            <if test="committeeId != null">
+                and committee_id = #{committeeId}
+            </if>
+            <if test="status != null and status != ''">
+                and status = #{status}
+            </if>
+        </where>
+        order by apply_time desc
+    </select>
+
+    <!-- 获取待审核的退出申请 -->
+    <select id="selectExitApplys" resultMap="ParentCommitteeApplyResultMap">
+        select * from parent_committee_apply
+        where committee_id = #{committeeId}
+        and type = '退出'
+        <if test="status != null and status != ''">
+            and status = #{status}
+        </if>
+        order by apply_time desc
+    </select>
+
+    <!-- 根据教师ID查询申请列表（显示所有记录） -->
+    <select id="selectByTeacherId" resultMap="ParentCommitteeApplyResultMap">
+        select a.*
+        from parent_committee_apply a
+        left join committee c on a.committee_id = c.id
+        where c.classroom_id in (
+        select classroom_id from teacher_classroom where teacher_id = #{teacherId}
+        )
+        <if test="status != null and status != ''">
+            and a.status = #{status}
+        </if>
+        <if test="parentName != null and parentName != ''">
+            and a.parent_name like concat('%', #{parentName}, '%')
+        </if>
+        order by a.apply_time desc
+    </select>
+
+    <select id="selectById" resultMap="ParentCommitteeApplyResultMap">
+        select * from `parent_committee_apply` where id = #{id}
+    </select>
+
+    <!-- 关键：查询最新申请的接口，必须映射 type 字段 -->
+    <select id="selectLatestByParentId" resultMap="ParentCommitteeApplyResultMap">
+        select * from `parent_committee_apply`
+        where parent_id = #{parentId}
+        order by apply_time desc
+            limit 1
+    </select>
+
+    <select id="selectByParentId" resultMap="ParentCommitteeApplyResultMap">
+        select * from `parent_committee_apply`
+        where parent_id = #{parentId}
+        order by apply_time desc
+    </select>
+
+    <select id="selectByCommitteeId" resultMap="ParentCommitteeApplyResultMap">
+        select * from `parent_committee_apply`
+        where committee_id = #{committeeId}
+        <if test="status != null and status != ''">
+            and status = #{status}
+        </if>
+        order by apply_time desc
+    </select>
+
+    <!-- 这个查询返回 Committee，保留 resultType 不变 -->
+    <select id="selectCommitteeListByTeacherId" resultType="com.example.entity.Committee">
+        select distinct c.id,
+                        c.name,
+                        c.contact,
+                        c.phone,
+                        c.classroom_id as classroomId,
+                        c.description,
+                        c.create_time as createTime,
+                        concat(cl.grade, '（', cl.room, '）') as classroomName
+        from committee c
+                 left join classroom cl on c.classroom_id = cl.id
+        where c.classroom_id in (
+            select classroom_id from teacher_classroom where teacher_id = #{teacherId}
+        )
+        order by c.id
+    </select>
+    <select id="selectCount" resultType="java.lang.Long"></select>
+
+    <insert id="insert" parameterType="com.example.entity.ParentCommitteeApply" useGeneratedKeys="true">
+        insert into `parent_committee_apply`
+        (parent_id, parent_name, committee_id, committee_name, type, reason, status, apply_time)
+        values (#{parentId}, #{parentName}, #{committeeId}, #{committeeName}, #{type}, #{reason}, #{status}, #{applyTime})
+    </insert>
+
+    <update id="updateById" parameterType="com.example.entity.ParentCommitteeApply">
+        update `parent_committee_apply`
+        <set>
+            <if test="status != null">status = #{status},</if>
+            <if test="replyTime != null">reply_time = #{replyTime},</if>
+            <if test="replyReason != null">reply_reason = #{replyReason},</if>
+        </set>
+        where id = #{id}
+    </update>
+
+</mapper>
